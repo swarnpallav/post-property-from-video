@@ -6,6 +6,9 @@ const tmpBase = process.env.TMP_BASE?.trim() || path.join(os.tmpdir(), 'post-pro
 
 export const env = {
   port: Number(process.env.PORT) || 3000,
+  corsOrigin: process.env.CORS_ORIGIN?.trim() || '*',
+  geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
+  geminiModel: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-pro',
   tmpBase,
   videosDir: path.join(tmpBase, 'videos'),
   framesRoot: path.join(tmpBase, 'frames'),

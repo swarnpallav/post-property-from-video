@@ -5,10 +5,7 @@ import { createLogger } from './logger';
 import { createExtractRouter } from './routes/extract';
 import { VideoService } from './services/videoService';
 import { FrameService } from './services/frameService';
-import { VisionService } from './services/visionService';
-import { OcrService } from './services/ocrService';
-import { AudioService } from './services/audioService';
-import { FusionService } from './services/fusionService';
+import { GeminiListingAnalyzer } from './services/geminiListingAnalyzer';
 
 const log = createLogger('Server');
 
@@ -19,13 +16,30 @@ function createApp() {
   const services = {
     video,
     frames: new FrameService(),
-    vision: new VisionService(),
-    ocr: new OcrService(),
-    audio: new AudioService(),
-    fusion: new FusionService(),
+    analyzer: new GeminiListingAnalyzer(),
   };
 
   const app = express();
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const requestOrigin = req.header('origin');
+    const allowedOrigin = getAllowedCorsOrigin(requestOrigin);
+    const requestedHeaders = req.header('access-control-request-headers');
+
+    if (allowedOrigin) {
+      res.header('Access-Control-Allow-Origin', allowedOrigin);
+    }
+    res.header('Vary', 'Origin');
+    res.header('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.header('Access-Control-Allow-Headers', requestedHeaders || 'Content-Type, Authorization');
+    res.header('Access-Control-Allow-Credentials', 'true');
+
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+
+    next();
+  });
   app.use(createExtractRouter(services));
 
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
@@ -39,6 +53,23 @@ function createApp() {
   });
 
   return app;
+}
+
+function getAllowedCorsOrigin(requestOrigin?: string): string | undefined {
+  if (!requestOrigin) {
+    return env.corsOrigin === '*' ? '*' : env.corsOrigin.split(',')[0]?.trim();
+  }
+
+  if (env.corsOrigin === '*') {
+    return requestOrigin;
+  }
+
+  const allowedOrigins = env.corsOrigin
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  return allowedOrigins.includes(requestOrigin) ? requestOrigin : undefined;
 }
 
 export async function startServer(): Promise<void> {
